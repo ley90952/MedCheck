@@ -1,0 +1,597 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCheck — OTC Safety Companion</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap');
+  :root {
+    --bg:#f5f5f7;--surface:#ffffff;--surface2:#f0f0f3;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.14);
+    --text:#111112;--text2:#555560;--text3:#99999a;
+    --red:#c0392b;--red-bg:rgba(192,57,43,0.07);--red-border:rgba(192,57,43,0.2);
+    --amber:#b45309;--amber-bg:rgba(180,83,9,0.07);--amber-border:rgba(180,83,9,0.2);
+    --green:#166534;--green-bg:rgba(22,101,52,0.07);--green-border:rgba(22,101,52,0.2);
+    --blue:#1d4ed8;--blue-bg:rgba(29,78,216,0.07);--blue-border:rgba(29,78,216,0.2);
+    --orange:#ea580c;--orange-bg:rgba(234,88,12,0.07);--orange-border:rgba(234,88,12,0.2);
+    --radius:14px;--radius-sm:8px;--radius-pill:100px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  .app-shell{width:100%;max-width:420px;min-height:100vh;background:var(--bg)}
+  .status-bar{display:flex;justify-content:space-between;padding:14px 20px 6px;font-size:13px;font-weight:500;color:var(--text2)}
+  .nav-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 12px}
+  .nav-title{font-family:'DM Serif Display',serif;font-size:24px;color:var(--text)}
+  .nav-icon{width:36px;height:36px;background:var(--surface);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;border:0.5px solid var(--border2);font-size:16px}
+  .screen{display:none;flex-direction:column;padding:0 16px 100px;animation:fadeIn .2s ease}
+  .screen.active{display:flex}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  .search-box{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius);padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.06);margin-bottom:14px}
+  .search-box span{color:var(--text3);font-size:15px}
+  .section-label{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin:16px 0 8px}
+  .med-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer;display:flex;align-items:center;gap:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);transition:box-shadow .15s}
+  .med-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+  .med-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .med-icon.dayquil{background:rgba(234,88,12,0.1)}.med-icon.advil{background:rgba(29,78,216,0.1)}.med-icon.claritin{background:rgba(29,78,216,0.08)}
+  .med-info{flex:1}.med-name{font-size:15px;font-weight:600;margin-bottom:2px;color:var(--text)}.med-sub{font-size:12px;color:var(--text2)}.med-arrow{color:var(--text3);font-size:18px}
+  .back-btn{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--blue);cursor:pointer;padding:8px 0 14px;font-weight:500}
+  .med-hero{border-radius:var(--radius);padding:18px;margin-bottom:12px;border:0.5px solid}
+  .med-hero.dayquil{background:#fff4ee;border-color:rgba(234,88,12,0.25)}.med-hero.advil{background:#f0f4ff;border-color:var(--blue-border)}.med-hero.claritin{background:#f0f4ff;border-color:var(--blue-border)}
+  .med-hero-name{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:2px;color:var(--text)}.med-hero-sub{font-size:13px;color:var(--text2);margin-bottom:14px}
+  .med-hero-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .symptom-chip{background:rgba(0,0,0,0.06);border-radius:var(--radius-pill);padding:5px 11px;font-size:12px;color:var(--text2);font-weight:500}
+  .zone-card{border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;border:0.5px solid;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+  .zone-card.danger{background:var(--red-bg);border-color:var(--red-border)}.zone-card.warning{background:var(--amber-bg);border-color:var(--amber-border)}
+  .zone-card.info{background:var(--blue-bg);border-color:var(--blue-border)}.zone-card.success{background:var(--green-bg);border-color:var(--green-border)}
+  .zone-card.neutral{background:var(--surface);border-color:var(--border)}.zone-card.orange{background:var(--orange-bg);border-color:var(--orange-border)}
+  .zone-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .zone-card.danger .zone-label{color:var(--red)}.zone-card.warning .zone-label{color:var(--amber)}.zone-card.info .zone-label{color:var(--blue)}
+  .zone-card.success .zone-label{color:var(--green)}.zone-card.neutral .zone-label{color:var(--text3)}.zone-card.orange .zone-label{color:var(--orange)}
+  .contraindication-list{list-style:none}
+  .contraindication-list li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13px;color:var(--text2);padding:8px 0;border-bottom:0.5px solid rgba(180,83,9,0.12);line-height:1.4}
+  .contraindication-list li:last-child{border-bottom:none}
+  .ci-warn{color:#d97706;font-size:15px;margin-top:1px}
+  .ci-body{}
+  .ci-title{font-weight:600;color:var(--text);margin-bottom:2px}
+  .ci-reason{font-size:11px;color:var(--text3);line-height:1.4;margin-top:2px}
+  .dosage-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .dosage-badge{background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 8px;text-align:center}
+  .dosage-badge .db-val{font-size:15px;font-weight:700;color:var(--text)}.dosage-badge .db-label{font-size:10px;color:var(--text3);margin-top:3px}
+  .dose-input-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+  .dose-input{width:100%;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;color:var(--text);font-family:inherit;font-size:15px;font-weight:500;outline:none;margin-bottom:10px}
+  .dose-schedule{background:var(--green-bg);border:0.5px solid var(--green-border);border-radius:var(--radius-sm);padding:12px 14px}
+  .dose-schedule-title{font-size:12px;font-weight:600;color:var(--green);margin-bottom:8px}
+  .dose-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid rgba(22,101,52,0.1);font-size:13px}
+  .dose-row:last-child{border-bottom:none}.dose-row-label{color:var(--text2)}.dose-row-time{font-weight:600;color:var(--text)}.dose-row-time.final{color:var(--red)}
+  .dose-warning{font-size:11px;color:var(--amber);margin-top:8px;line-height:1.4}
+  .sfx-item-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid var(--border);gap:10px}
+  .sfx-item-row:last-child{border-bottom:none}
+  .sfx-left{display:flex;align-items:center;gap:8px;flex:1}.sfx-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}.sfx-name{font-size:13px;color:var(--text)}
+  .sfx-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+  .sfx-freq-label{font-size:10px;font-weight:600;text-align:right}
+  .freq-common{color:var(--amber)}.freq-uncommon{color:var(--orange)}.freq-rare{color:var(--green)}.freq-stop{color:var(--red)}
+  .sfx-bar-track{width:80px;height:5px;background:var(--surface2);border-radius:100px;overflow:hidden}
+  .sfx-bar-fill{height:100%;border-radius:100px}
+  .sfx-disclaimer{font-size:11px;color:var(--text3);margin-top:10px;line-height:1.5;padding:8px 10px;background:var(--surface2);border-radius:var(--radius-sm)}
+  .hidden-risk-row{padding:10px 0;border-bottom:0.5px solid var(--orange-border)}
+  .hidden-risk-row:last-child{border-bottom:none}
+  .hr-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}.hr-icon{font-size:14px;flex-shrink:0;margin-top:1px}.hr-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+  .hr-body{font-size:12px;color:var(--text2);line-height:1.5;margin-left:22px}
+  .ingredient-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border)}
+  .ingredient-row:last-child{border-bottom:none}.ing-name{font-size:13px;color:var(--text2)}
+  .ing-tag{font-size:11px;padding:3px 9px;border-radius:var(--radius-pill);font-weight:600}
+  .ing-tag.pain{background:var(--red-bg);color:var(--red)}.ing-tag.cough{background:var(--amber-bg);color:var(--amber)}.ing-tag.mucus{background:var(--blue-bg);color:var(--blue)}.ing-tag.nasal{background:var(--green-bg);color:var(--green)}.ing-tag.allergy{background:var(--blue-bg);color:var(--blue)}
+  .checker-step{display:none;animation:fadeIn .2s ease}.checker-step.active{display:block}
+  .checker-title{font-size:18px;font-weight:600;margin-bottom:6px;color:var(--text)}
+  .checker-sub{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.5}
+  .input-label{font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+  .checker-input{width:100%;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:12px 14px;color:var(--text);font-family:inherit;font-size:14px;margin-bottom:14px;outline:none;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+  .chip-select{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chip-opt{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-pill);padding:7px 14px;font-size:13px;cursor:pointer;color:var(--text2);font-weight:500;transition:all .15s}
+  .chip-opt.selected{background:var(--blue-bg);border-color:var(--blue-border);color:var(--blue)}
+  .cta-btn{width:100%;background:#111;color:#fff;border:none;border-radius:var(--radius);padding:14px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px}
+  .cta-btn.secondary{background:var(--surface);color:var(--text);border:0.5px solid var(--border2)}
+  .progress-wrap{margin-bottom:20px}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:6px}
+  .progress-track{background:var(--surface2);border-radius:var(--radius-pill);height:4px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:var(--radius-pill);background:#111;transition:width .3s ease}
+  .result-icon{font-size:52px;text-align:center;margin:20px 0 12px}
+  .result-verdict{font-size:22px;font-weight:700;text-align:center;margin-bottom:6px;color:var(--text)}
+  .result-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:24px;line-height:1.5}
+  .result-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+  .result-card-title{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px}
+  .result-card-body{font-size:13px;color:var(--text2);line-height:1.6}
+  .decoder-item{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+  .decoder-item-header{display:flex;justify-content:space-between;align-items:flex-start}
+  .decoder-item-term{font-size:14px;font-weight:600;color:var(--text)}.decoder-item-plain{font-size:12px;color:var(--text2);margin-top:2px}
+  .decoder-item-body{display:none;padding-top:12px}.decoder-item-body.open{display:block}
+  .decoder-detail{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:8px}
+  .decoder-action{background:var(--blue-bg);border:0.5px solid var(--blue-border);border-radius:var(--radius-sm);padding:8px 12px;font-size:12px;color:var(--blue);line-height:1.4;font-weight:500}
+  .profile-section{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+  .profile-section-title{font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:12px}
+  .profile-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border)}
+  .profile-row:last-child{border-bottom:none}.profile-row-label{font-size:13px;color:var(--text2)}.profile-row-val{font-size:13px;color:var(--text);font-weight:500}
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-top:0.5px solid var(--border2);display:flex;padding:10px 0 20px}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 0}
+  .nav-item-icon{font-size:20px}.nav-item-label{font-size:10px;color:var(--text3);font-weight:500}
+  .nav-item.active .nav-item-label{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="status-bar"><span>9:41</span><span>●●●</span></div>
+  <div class="nav-bar">
+    <div class="nav-title">MedCheck</div>
+    <div class="nav-icon" onclick="showScreen('profile')">👤</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="search-box" onclick="showScreen('search')"><span>🔍</span><span>Search medications…</span></div>
+    <div class="section-label">Medications</div>
+    <div class="med-card" onclick="openMed('dayquil')"><div class="med-icon dayquil">🤧</div><div class="med-info"><div class="med-name">DayQuil SEVERE</div><div class="med-sub">Cold &amp; Flu · LiquiCaps</div></div><div class="med-arrow">›</div></div>
+    <div class="med-card" onclick="openMed('advil')"><div class="med-icon advil">💊</div><div class="med-info"><div class="med-name">Advil</div><div class="med-sub">Ibuprofen 200mg · Pain Relief</div></div><div class="med-arrow">›</div></div>
+    <div class="med-card" onclick="openMed('claritin')"><div class="med-icon claritin">🌿</div><div class="med-info"><div class="med-name">Claritin</div><div class="med-sub">Loratadine 10mg · Allergy</div></div><div class="med-arrow">›</div></div>
+    <div style="background:var(--surface);border:1.5px dashed var(--border2);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer;opacity:.6" onclick="showScreen('search')">
+      <div style="width:46px;height:46px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;color:var(--text3)">+</div>
+      <div><div style="font-size:15px;font-weight:600;color:var(--text3)">Add a medication</div><div style="font-size:12px;color:var(--text3)">Search by name or ingredient</div></div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="screen" id="screen-search">
+    <div class="back-btn" onclick="showScreen('home')">‹ Back</div>
+    <input class="checker-input" placeholder="Search by name, symptom, or ingredient…" oninput="filterSearch(this.value)" autofocus>
+    <div id="searchResults">
+      <div class="med-card" onclick="openMed('dayquil')"><div class="med-icon dayquil">🤧</div><div class="med-info"><div class="med-name">DayQuil SEVERE</div><div class="med-sub">Cold &amp; Flu</div></div></div>
+      <div class="med-card" onclick="openMed('advil')"><div class="med-icon advil">💊</div><div class="med-info"><div class="med-name">Advil</div><div class="med-sub">Pain Relief</div></div></div>
+      <div class="med-card" onclick="openMed('claritin')"><div class="med-icon claritin">🌿</div><div class="med-info"><div class="med-name">Claritin</div><div class="med-sub">Allergy</div></div></div>
+    </div>
+  </div>
+
+  <!-- DETAIL -->
+  <div class="screen" id="screen-detail">
+    <div class="back-btn" onclick="showScreen('home')">‹ Back</div>
+    <div id="detailContent"></div>
+  </div>
+
+  <!-- CHECKER -->
+  <div class="screen" id="screen-checker">
+    <div class="back-btn" onclick="goBackChecker()">‹ Back</div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span id="stepLabel">Step 1 of 3</span><span id="stepName">Your profile</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:33%"></div></div>
+    </div>
+    <div class="checker-step active" id="cstep-1">
+      <div class="checker-title">A few quick questions</div>
+      <div class="checker-sub">Your answers help us check for personal contraindications.</div>
+      <div class="input-label">Your age</div>
+      <input class="checker-input" id="ageInput" type="number" placeholder="e.g. 34">
+      <div class="input-label">Current symptoms</div>
+      <div class="chip-select" id="symptomChips">
+        <div class="chip-opt" onclick="toggleChip(this)">Congestion</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Cough</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Fever</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Headache</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Sore throat</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Body aches</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Runny nose</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Sneezing</div>
+      </div>
+      <button class="cta-btn" onclick="nextCheckerStep(2)">Continue →</button>
+    </div>
+    <div class="checker-step" id="cstep-2">
+      <div class="checker-title">Current medications</div>
+      <div class="checker-sub">We'll check for dangerous interactions — especially with other acetaminophen products.</div>
+      <div class="input-label">Current prescriptions or OTC meds</div>
+      <input class="checker-input" id="medsInput" placeholder="e.g. Lisinopril, Tylenol — or leave blank">
+      <div class="input-label">Any of these conditions?</div>
+      <div class="chip-select" id="conditionChips">
+        <div class="chip-opt" onclick="toggleChip(this)">Liver disease</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Heart disease</div>
+        <div class="chip-opt" onclick="toggleChip(this)">High BP</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Thyroid disease</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Kidney disease</div>
+        <div class="chip-opt" onclick="toggleChip(this)">Diabetes</div>
+        <div class="chip-opt" onclick="toggleChip(this)">None of the above</div>
+      </div>
+      <button class="cta-btn" onclick="nextCheckerStep(3)">Check safety →</button>
+    </div>
+    <div class="checker-step" id="cstep-3">
+      <div class="result-icon" id="resultIcon">✅</div>
+      <div class="result-verdict" id="resultVerdict">Generally safe</div>
+      <div class="result-sub" id="resultSub">No major interactions found for your profile.</div>
+      <div class="result-card"><div class="result-card-title">Why we said this</div><div class="result-card-body" id="resultWhy">No conditions match the contraindication list and no overlapping products detected.</div></div>
+      <div class="result-card"><div class="result-card-title">Dosage reminder</div><div class="result-card-body" id="resultDosage">Follow the dosage schedule and do not exceed the daily limit.</div></div>
+      <button class="cta-btn secondary" onclick="showScreen('detail')" style="margin-top:4px">View full details</button>
+    </div>
+  </div>
+
+  <!-- DECODER -->
+  <div class="screen" id="screen-decoder">
+    <div class="back-btn" onclick="showScreen('home')">‹ Back</div>
+    <div class="checker-title" style="margin-bottom:4px">Label decoder</div>
+    <div class="checker-sub" style="margin-bottom:16px">Medical terms in plain language.</div>
+    <div id="decoderList"></div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="back-btn" onclick="showScreen('home')">‹ Back</div>
+    <div class="checker-title" style="margin-bottom:2px">Your profile</div>
+    <div class="checker-sub" style="margin-bottom:16px">Personalized safety context for every medication check.</div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Personal info</div>
+      <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:0.5px solid var(--border)">
+        <div style="width:52px;height:52px;border-radius:50%;background:var(--blue-bg);border:0.5px solid var(--blue-border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">👤</div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:600;color:var(--text)">Not set up</div>
+          <div style="font-size:12px;color:var(--text3)">Tap to add name and photo</div>
+        </div>
+        <div style="color:var(--text3);font-size:16px">›</div>
+      </div>
+      <div class="profile-row"><div class="profile-row-label">Date of birth</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+      <div class="profile-row"><div class="profile-row-label">Gender</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+      <div class="profile-row"><div class="profile-row-label">Phone number</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Clinical &amp; safety profile</div>
+      <div class="profile-row">
+        <div class="profile-row-label">Allergies</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="background:var(--red-bg);color:var(--red);border-radius:100px;padding:2px 9px;font-size:11px;font-weight:600">None added</span>
+          <span style="color:var(--text3);font-size:16px">›</span>
+        </div>
+      </div>
+      <div class="profile-row">
+        <div class="profile-row-label">Medical conditions</div>
+        <div style="color:var(--text3);font-size:13px;display:flex;align-items:center;gap:4px">Add <span style="font-size:16px">›</span></div>
+      </div>
+      <div class="profile-row">
+        <div class="profile-row-label">Active medications</div>
+        <div style="color:var(--text3);font-size:13px;display:flex;align-items:center;gap:4px">Add <span style="font-size:16px">›</span></div>
+      </div>
+      <div class="profile-row" style="border-bottom:none">
+        <div class="profile-row-label">Drug interaction checker</div>
+        <div style="width:40px;height:22px;background:#111;border-radius:100px;position:relative;cursor:pointer">
+          <div style="width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;right:2px;top:2px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Medical contacts</div>
+      <div class="profile-row"><div class="profile-row-label">Primary physician</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+      <div class="profile-row"><div class="profile-row-label">Pharmacy</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+      <div class="profile-row"><div class="profile-row-label">Emergency contact</div><div class="profile-row-val" style="color:var(--text3)">Add</div></div>
+      <div class="profile-row" style="border-bottom:none"><div class="profile-row-label">MedFriend (caregiver)</div><div style="color:var(--blue);font-size:13px;font-weight:500">Invite</div></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Settings &amp; customization</div>
+      <div class="profile-row"><div class="profile-row-label">Medication scanner</div><div style="color:var(--blue);font-size:13px;font-weight:500">📷 Scan barcode</div></div>
+      <div class="profile-row"><div class="profile-row-label">Dose reminders</div><div style="color:var(--text3);font-size:13px;display:flex;align-items:center;gap:4px">Set up <span style="font-size:16px">›</span></div></div>
+      <div class="profile-row"><div class="profile-row-label">Export medication list</div><div style="color:var(--blue);font-size:13px;font-weight:500">Export PDF</div></div>
+      <div class="profile-row" style="border-bottom:none"><div class="profile-row-label">Security (Face ID / PIN)</div>
+        <div style="width:40px;height:22px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:100px;position:relative;cursor:pointer">
+          <div style="width:18px;height:18px;background:var(--text3);border-radius:50%;position:absolute;left:2px;top:2px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Advanced</div>
+      <div class="profile-row"><div class="profile-row-label">Manage family profiles</div><div style="color:var(--text3);font-size:13px;display:flex;align-items:center;gap:4px">Add profile <span style="font-size:16px">›</span></div></div>
+      <div class="profile-row"><div class="profile-row-label">Vaccination records</div><div style="color:var(--text3);font-size:13px;display:flex;align-items:center;gap:4px">Add <span style="font-size:16px">›</span></div></div>
+      <div class="profile-row" style="border-bottom:none"><div class="profile-row-label">Connect Apple Health / Google Fit</div><div style="color:var(--blue);font-size:13px;font-weight:500">Connect</div></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">Privacy</div>
+      <div class="profile-row"><div class="profile-row-label">Data collection</div><div class="profile-row-val" style="color:var(--green)">None</div></div>
+      <div class="profile-row" style="border-bottom:none"><div class="profile-row-label">Data sharing</div><div class="profile-row-val" style="color:var(--green)">Never</div></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="showScreen('home')"><div class="nav-item-icon">⌂</div><div class="nav-item-label">Home</div></div>
+    <div class="nav-item" id="nav-search" onclick="showScreen('search')"><div class="nav-item-icon">+</div><div class="nav-item-label">Search</div></div>
+    <div class="nav-item" id="nav-decoder" onclick="showScreen('decoder')"><div class="nav-item-icon">📖</div><div class="nav-item-label">Decoder</div></div>
+    <div class="nav-item" id="nav-profile" onclick="showScreen('profile')"><div class="nav-item-icon">○</div><div class="nav-item-label">Profile</div></div>
+  </div>
+</div>
+
+<script>
+const MEDS = {
+  dayquil: {
+    name:'DayQuil SEVERE',sub:'Non-drowsy · 16 LiquiCaps · Cold & Flu',theme:'dayquil',
+    symptoms:['Congestion','Cough','Fever','Sore throat','Body aches','Headache','Chest congestion','Sinus pressure'],
+    dosage:{per:'2 caps',interval:'every 4 hrs',max:'max 8/day'},intervalHours:4,maxDoses:4,
+    contraindications:[
+      {title:'Liver disease',reason:'DayQuil contains 650mg of acetaminophen per dose. Liver disease reduces your ability to process acetaminophen safely, increasing the risk of acute liver failure even at normal doses.'},
+      {title:'Heart disease, high blood pressure, or thyroid disease',reason:'Phenylephrine (the decongestant in DayQuil) constricts blood vessels. This can raise blood pressure and put extra strain on the heart — dangerous for people with these conditions.'},
+      {title:'MAOIs or antidepressants',reason:'Combining MAOIs with DayQuil\'s ingredients can trigger serotonin syndrome (a potentially fatal nervous system reaction) or a hypertensive crisis. This is the most dangerous contraindication on this label.'},
+      {title:'Other acetaminophen products (Tylenol, NyQuil, Theraflu)',reason:'DayQuil already contains 650mg of acetaminophen. Adding Tylenol or any other acetaminophen product can push your total above the 3,000mg safe daily ceiling, causing liver damage.'},
+      {title:'3 or more alcoholic drinks per day',reason:'Alcohol combined with acetaminophen significantly increases the risk of liver damage, even at doses that would otherwise be safe.'},
+      {title:'Pregnant or breastfeeding',reason:'Ask a health professional before use. Some ingredients in DayQuil may not be safe during pregnancy or while breastfeeding. Your doctor can advise on safer alternatives for symptom relief.'}
+    ],
+    sideEffects:[
+      {name:'Nausea / upset stomach',icon:'🤢',freq:'Common',pct:65,color:'#b45309'},
+      {name:'Dizziness (occasional)',icon:'😵',freq:'Uncommon',pct:25,color:'#ea580c'},
+      {name:'Trouble sleeping',icon:'😴',freq:'Uncommon',pct:20,color:'#ea580c'},
+      {name:'Faster heartbeat',icon:'💓',freq:'Less common',pct:12,color:'#166534'},
+      {name:'Mild skin rash',icon:'🩹',freq:'Rare',pct:3,color:'#166534'},
+      {name:'Difficulty breathing',icon:'🔴',freq:'Go to the Emergency Room',pct:1,color:'#c0392b',stop:true},
+      {name:'Severe allergic reaction',icon:'🔴',freq:'Go to the Emergency Room',pct:0.5,color:'#c0392b',stop:true}
+    ],
+    hiddenRisks:[
+      {icon:'⚠️',title:'DayQuil already contains Tylenol',body:'DayQuil SEVERE has 650mg of acetaminophen per dose — the same ingredient as Tylenol. Taking both at the same time can push you over the safe 3,000mg daily limit and cause liver damage.'},
+      {icon:'☕',title:'Caffeine does not cancel drowsiness warnings',body:'If the label says "may cause drowsiness," caffeine cannot counteract this. Do not drive or operate heavy machinery even if you feel alert.'},
+      {icon:'📅',title:'Do not use longer than 7 days',body:'If symptoms last more than 7 days stop taking DayQuil and see a doctor. Continued use beyond this masks symptoms that need clinical evaluation.'},
+      {icon:'🍷',title:'Alcohol increases liver and bleeding risk',body:'Taking DayQuil with 3 or more alcoholic drinks per day significantly increases the risk of liver damage from acetaminophen.'}
+    ],
+    ingredients:[
+      {name:'Acetaminophen (APAP) 650mg',tag:'pain',label:'Pain / Fever'},
+      {name:'Dextromethorphan HBr 20mg',tag:'cough',label:'Cough suppressant'},
+      {name:'Guaifenesin 400mg',tag:'mucus',label:'Expectorant / Mucus'},
+      {name:'Phenylephrine HCl 10mg',tag:'nasal',label:'Nasal decongestant'}
+    ],
+    inactiveIngredients:[
+      {name:'FD&C Yellow No. 6',allergen:'Dye sensitivity',flag:'dye'},
+      {name:'Gelatin',allergen:'None — not animal-derived concern for most',flag:null},
+      {name:'Polyethylene glycol',allergen:'None typically',flag:null},
+      {name:'Povidone',allergen:'None typically',flag:null},
+      {name:'Sodium lauryl sulfate',allergen:'Skin sensitivity in rare cases',flag:'skin'},
+      {name:'Sorbitol sorbitan solution',allergen:'Avoid if sorbitol intolerant',flag:'sorbitol'},
+      {name:'Titanium dioxide',allergen:'None typically',flag:null}
+    ]
+  },
+  advil: {
+    name:'Advil',sub:'Ibuprofen 200mg · NSAID · Pain Relief',theme:'advil',
+    symptoms:['Headache','Fever','Minor aches','Menstrual cramps','Toothache','Backache','Arthritis pain'],
+    dosage:{per:'1–2 tablets',interval:'every 4–6 hrs',max:'max 6/day'},intervalHours:5,maxDoses:6,
+    contraindications:[
+      {title:'Kidney disease',reason:'Ibuprofen reduces blood flow to the kidneys. For people with existing kidney disease this can cause rapid kidney function decline, sometimes permanently.'},
+      {title:'Heart disease or history of stroke',reason:'NSAIDs like ibuprofen can increase the risk of heart attack and stroke, especially with regular use. The risk is higher in people who already have cardiovascular disease.'},
+      {title:'Stomach ulcers or bleeding problems',reason:'Ibuprofen blocks prostaglandins that protect the stomach lining. This can cause or worsen existing ulcers and lead to internal bleeding with no prior warning symptoms.'},
+      {title:'Blood thinners (Warfarin, aspirin therapy)',reason:'Combining ibuprofen with blood thinners significantly increases bleeding risk throughout the body. Even a small cut or bruise can become dangerous.'},
+      {title:'3 or more alcoholic drinks per day',reason:'Alcohol combined with ibuprofen greatly increases the risk of stomach bleeding and can worsen kidney stress.'},
+      {title:'Pregnant — especially after 20 weeks',reason:'Advil is an NSAID. NSAIDs can harm the developing baby, particularly after 20 weeks of pregnancy, and may cause kidney problems in the fetus. Do not take Advil during pregnancy without first speaking to your doctor. Ask a health professional before use if breastfeeding.'}
+    ],
+    sideEffects:[
+      {name:'Nausea / upset stomach',icon:'🤢',freq:'Common',pct:60,color:'#b45309'},
+      {name:'Heartburn / indigestion',icon:'🫀',freq:'Common',pct:40,color:'#b45309'},
+      {name:'Dizziness',icon:'😵',freq:'Uncommon',pct:18,color:'#ea580c'},
+      {name:'Mild skin rash',icon:'🩹',freq:'Rare',pct:4,color:'#166534'},
+      {name:'Stomach bleeding (blood in vomit or stool)',icon:'🔴',freq:'Go to the Emergency Room',pct:1,color:'#c0392b',stop:true},
+      {name:'Severe allergic reaction',icon:'🔴',freq:'Go to the Emergency Room',pct:0.3,color:'#c0392b',stop:true}
+    ],
+    hiddenRisks:[
+      {icon:'⚠️',title:'Always take with food or milk',body:'Ibuprofen without food significantly increases the risk of stomach bleeding and ulcers. Even a small snack substantially reduces this risk.'},
+      {icon:'💊',title:'Do not stack with aspirin or other NSAIDs',body:'Taking Advil alongside aspirin, naproxen (Aleve), or any other NSAID multiplies the stomach and kidney risk without adding pain relief.'},
+      {icon:'📅',title:'Do not use more than 10 days for pain',body:'Pain lasting more than 10 days needs a doctor\'s evaluation. Continued NSAID use beyond this can cause kidney damage with no warning signs.'},
+      {icon:'🫀',title:'Higher risk if over 60',body:'Adults over 60 have significantly elevated risk of stomach bleeding and kidney problems from ibuprofen. Use the lowest effective dose for the shortest time.'}
+    ],
+    ingredients:[
+      {name:'Ibuprofen 200mg',tag:'pain',label:'Pain / Fever / Anti-inflammatory'}
+    ],
+    inactiveIngredients:[
+      {name:'Carnauba wax',allergen:'None typically',flag:null},
+      {name:'Colloidal silicon dioxide',allergen:'None typically',flag:null},
+      {name:'Corn starch',allergen:'Corn allergy',flag:'corn'},
+      {name:'Croscarmellose sodium',allergen:'None typically',flag:null},
+      {name:'Hypromellose',allergen:'None typically',flag:null},
+      {name:'Pharmaceutical glaze',allergen:'None typically',flag:null},
+      {name:'Polyethylene glycol',allergen:'None typically',flag:null},
+      {name:'Sodium lauryl sulfate',allergen:'Skin sensitivity in rare cases',flag:'skin'},
+      {name:'Stearic acid',allergen:'None typically',flag:null},
+      {name:'Synthetic iron oxides',allergen:'None typically',flag:null},
+      {name:'Titanium dioxide',allergen:'None typically',flag:null}
+    ]
+  },
+  claritin: {
+    name:'Claritin',sub:'Loratadine 10mg · Non-drowsy · Allergy',theme:'claritin',
+    symptoms:['Runny nose','Sneezing','Itchy eyes','Watery eyes','Itchy nose or throat'],
+    dosage:{per:'1 tablet',interval:'once daily',max:'max 1/day'},intervalHours:24,maxDoses:1,
+    contraindications:[
+      {title:'Liver or kidney disease',reason:'Loratadine is processed by the liver and cleared by the kidneys. Impaired organ function slows this process, causing the drug to accumulate to higher-than-intended levels in the body. Your doctor may recommend a lower dose.'},
+      {title:'Taking other antihistamines at the same time',reason:'Combining Claritin with Benadryl, Zyrtec, or any other antihistamine doubles the antihistamine dose without adding benefit, and increases the risk of side effects including excessive drowsiness.'},
+      {title:'Previous allergic reaction to loratadine',reason:'If you have ever reacted to loratadine or any ingredient in Claritin, taking it again can trigger a more severe allergic reaction. Check the inactive ingredients list carefully if you have known food or chemical sensitivities.'},
+      {title:'Pregnant or breastfeeding',reason:'Ask a health professional before use. While loratadine is generally considered lower risk than older antihistamines, you should consult your doctor before taking any OTC medication during pregnancy or while breastfeeding.'}
+    ],
+    sideEffects:[
+      {name:'Headache',icon:'🤕',freq:'Rare',pct:5,color:'#166534'},
+      {name:'Dry mouth',icon:'💧',freq:'Rare',pct:4,color:'#166534'},
+      {name:'Fatigue',icon:'😴',freq:'Rare',pct:3,color:'#166534'},
+      {name:'Nausea',icon:'🤢',freq:'Rare',pct:2,color:'#166534'},
+      {name:'Severe allergic reaction',icon:'🔴',freq:'Go to the Emergency Room',pct:0.1,color:'#c0392b',stop:true}
+    ],
+    hiddenRisks:[
+      {icon:'⚠️',title:'Claritin works best for allergies — less effective for colds',body:'Claritin is an antihistamine that blocks histamine released by allergens. For cold-driven congestion caused by a virus rather than an allergen, it is less effective — though it may still help reduce some symptoms like runny nose and sneezing. For stronger cold relief, a decongestant like DayQuil may work better.'},
+      {icon:'💊',title:'Do not combine with other antihistamines',body:'Taking Claritin alongside Benadryl, Zyrtec, or any other antihistamine at the same time doubles the dose without benefit and increases side effects.'},
+      {icon:'🌙',title:'Non-drowsy does not mean zero drowsiness',body:'Claritin causes drowsiness in a small percentage of users. Take your first dose at home to see how your body responds before driving.'}
+    ],
+    ingredients:[
+      {name:'Loratadine 10mg',tag:'allergy',label:'Antihistamine'}
+    ],
+    inactiveIngredients:[
+      {name:'Corn starch',allergen:'Corn allergy',flag:'corn'},
+      {name:'Lactose monohydrate',allergen:'Dairy / lactose intolerance',flag:'dairy'},
+      {name:'Magnesium stearate',allergen:'None typically',flag:null}
+    ]
+  }
+};
+
+const DECODER_TERMS=[
+  {term:'MAOI',plain:'A type of antidepressant or psychiatric medication',detail:'Monoamine Oxidase Inhibitors are prescription drugs used for depression and Parkinson\'s disease. Brand names include Nardil, Parnate, and Marplan. Combining MAOIs with DayQuil can cause serotonin syndrome or hypertensive crisis — both are medical emergencies.',action:'Check your prescription bottles or ask your pharmacist whether any of your medications are MAOIs before taking DayQuil.'},
+  {term:'Antihistamine vs decongestant',plain:'Two different mechanisms — both affect a stuffy nose',detail:'Antihistamines (Claritin\'s loratadine) block histamine — best for allergy symptoms. Decongestants (DayQuil\'s phenylephrine) shrink blood vessels in the nasal passage — best for cold congestion. DayQuil is non-drowsy because it contains no antihistamine.',action:'Allergy symptoms → Claritin. Cold congestion → DayQuil. Both → ask your pharmacist.'},
+  {term:'Acetaminophen',plain:'The active ingredient in Tylenol — also inside DayQuil',detail:'Acetaminophen is found in hundreds of products. DayQuil SEVERE contains 650mg per dose. The safe daily ceiling is 3,000mg. Exceeding this is the leading cause of acute liver failure in the US.',action:'Check all medications for acetaminophen before combining: Tylenol, NyQuil, Theraflu, and Excedrin all contain it.'},
+  {term:'NSAID',plain:'Non-steroidal anti-inflammatory drug — the class Advil belongs to',detail:'NSAIDs like ibuprofen reduce pain by blocking prostaglandins. They carry specific risks for people with kidney disease, stomach ulcers, or heart conditions. Do not take multiple NSAIDs simultaneously.',action:'If you have kidney disease, heart disease, or stomach ulcers — use acetaminophen (Tylenol) instead of Advil unless directed by a doctor.'},
+  {term:'Contraindication',plain:'A personal reason you specifically should not take this medication',detail:'A contraindication is different from a side effect. Side effects may happen to anyone. A contraindication means your specific health condition makes this drug unsafe for you. Your health status today — not your history with the product — determines safety.',action:'Read "Do not use if you have" before taking any medication, even one you\'ve used many times before.'},
+  {term:'Drowsiness warning',plain:'Why some meds cause drowsiness — and caffeine won\'t fix it',detail:'Antihistamines like Benadryl cross into the brain causing sedation. Claritin is designed to stay out of the brain. DayQuil has no antihistamine. Caffeine does not counteract medication-induced drowsiness.',action:'Never drive after taking a medication that warns of drowsiness, regardless of how alert you feel.'}
+];
+
+let currentMed='dayquil';let checkerFromMed=null;
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navEl=document.getElementById('nav-'+name);if(navEl)navEl.classList.add('active');
+  if(name==='decoder')renderDecoder();
+}
+
+function buildScheduleRows(med,timeVal){
+  const parts=timeVal.split(':');const h=parseInt(parts[0])||8;const m=parseInt(parts[1])||0;
+  const start=h*60+m;const rows=[];
+  const labels=['Dose 1 — taken now','Dose 2 — earliest next time','Dose 3 — earliest next time','Dose 4 — last dose today','Dose 5','Dose 6'];
+  for(let i=0;i<med.maxDoses;i++){
+    const mins=start+i*med.intervalHours*60;const hh=Math.floor(mins/60)%24;const mm=mins%60;
+    const ampm=hh>=12?'PM':'AM';const hDisp=hh%12===0?12:hh%12;const mDisp=mm.toString().padStart(2,'0');
+    const t=`${hDisp}:${mDisp} ${ampm}`;const isLast=i===med.maxDoses-1;
+    rows.push(`<div class="dose-row"><span class="dose-row-label">${labels[i]||'Dose '+(i+1)}</span><span class="dose-row-time ${isLast?'final':''}">${t}${isLast?' ← daily limit':''}</span></div>`);
+  }
+  return rows.join('');
+}
+
+function resetDoseCounter(medId){
+  const input=document.getElementById('doseTimeInput');
+  if(!input)return;
+  const now=new Date();
+  const hh=now.getHours().toString().padStart(2,'0');
+  const mm=now.getMinutes().toString().padStart(2,'0');
+  input.value=`${hh}:${mm}`;
+  document.getElementById('scheduleRows').innerHTML=buildScheduleRows(MEDS[medId],input.value);
+  const title=document.querySelector('.dose-schedule-title');
+  if(title){title.textContent='✅ New day started — your updated schedule';setTimeout(()=>{title.textContent='✅ Your safe dosage schedule today';},2500);}
+}
+
+function updateSchedule(medId){
+  const input=document.getElementById('doseTimeInput');
+  if(!input)return;
+  document.getElementById('scheduleRows').innerHTML=buildScheduleRows(MEDS[medId],input.value||'08:00');
+}
+
+function openMed(medId){
+  currentMed=medId;const med=MEDS[medId];const d=document.getElementById('detailContent');
+  const symChips=med.symptoms.map(s=>`<div class="symptom-chip">${s}</div>`).join('');
+  const contraitems=med.contraindications.map(c=>`<li><span class="ci-warn">⚠</span><div class="ci-body"><div class="ci-title">${c.title}</div><div class="ci-reason">${c.reason}</div></div></li>`).join('');
+  const sfxRows=med.sideEffects.map(s=>{
+    const cls=s.stop?'freq-stop':s.pct>=40?'freq-common':s.pct>=15?'freq-uncommon':'freq-rare';
+    const fw=s.stop?'font-weight:700;':'';
+    return`<div class="sfx-item-row"><div class="sfx-left"><span class="sfx-icon">${s.icon}</span><span class="sfx-name">${s.name}</span></div><div class="sfx-right"><span class="sfx-freq-label ${cls}" style="${fw}">${s.freq}</span><div class="sfx-bar-track"><div class="sfx-bar-fill" style="width:${Math.min(s.pct*1.3,100)}%;background:${s.color}"></div></div></div></div>`;
+  }).join('');
+  const hiddenRisks=med.hiddenRisks.map(r=>`<div class="hidden-risk-row"><div class="hr-header"><span class="hr-icon">${r.icon}</span><div class="hr-title">${r.title}</div></div><div class="hr-body">${r.body}</div></div>`).join('');
+  const ings=med.ingredients.map(i=>`<div class="ingredient-row"><span class="ing-name">${i.name}</span><span class="ing-tag ${i.tag}">${i.label}</span></div>`).join('');
+
+  const userAllergens=['dairy','corn','dye','sorbitol','skin'];
+  const inactiveRows=med.inactiveIngredients.map(i=>{
+    const flagged=i.flag&&userAllergens.includes(i.flag);
+    return`<div class="ingredient-row" style="${flagged?'background:rgba(180,83,9,0.05);border-radius:6px;padding:9px 8px;margin:0 -8px;':''}">
+      <span class="ing-name" style="font-size:12px">${i.name}${flagged?` <span style="font-size:10px;background:rgba(180,83,9,0.12);color:#b45309;border-radius:100px;padding:1px 7px;font-weight:600;margin-left:4px">⚠ ${i.allergen}</span>`:''}
+      </span>
+      ${!flagged&&i.allergen&&i.allergen!=='None typically'?`<span style="font-size:10px;color:var(--text3)">${i.allergen}</span>`:''}
+    </div>`;
+  }).join('');
+  const inactiveNote=`<div style="font-size:11px;color:var(--text3);margin-top:8px;padding:7px 10px;background:var(--surface2);border-radius:var(--radius-sm);line-height:1.5">⚠ flagged ingredients match your saved allergen profile. Update your profile to personalize this list.</div>`;
+  const scheduleRows=buildScheduleRows(med,'08:00');
+  const doseWarn=med.maxDoses===1?'Take once every 24 hours. Do not take more than 1 tablet per day.':'⚠ Wait at least 24 hours before starting another day\'s doses. Do not take any other acetaminophen product today.';
+
+  d.innerHTML=`
+    <div class="med-hero ${med.theme}"><div class="med-hero-name">${med.name}</div><div class="med-hero-sub">${med.sub}</div><div class="med-hero-chips">${symChips}</div></div>
+    <div class="zone-card danger"><div class="zone-label">Do not take if you have or use</div><ul class="contraindication-list">${contraitems}</ul></div>
+    <div class="zone-card neutral">
+      <div class="zone-label">Dosage</div>
+      <div class="dosage-badges"><div class="dosage-badge"><div class="db-val">${med.dosage.per}</div><div class="db-label">per dose</div></div><div class="dosage-badge"><div class="db-val">${med.dosage.interval}</div><div class="db-label">interval</div></div><div class="dosage-badge"><div class="db-val">${med.dosage.max}</div><div class="db-label">daily limit</div></div></div>
+      <div class="dose-input-label">When did you take your first dose?</div>
+      <input class="dose-input" type="time" value="08:00" id="doseTimeInput" oninput="updateSchedule('${medId}')">
+      <div class="dose-schedule"><div class="dose-schedule-title">✅ Your safe dosage schedule today</div><div id="scheduleRows">${scheduleRows}</div><div class="dose-warning">${doseWarn}</div></div>
+      <button onclick="resetDoseCounter('${medId}')" style="width:100%;margin-top:10px;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:11px 14px;font-family:inherit;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+        <span style="font-size:15px">↺</span> Reset dose counter — start a new day
+      </button>
+    </div>
+    <div class="zone-card warning">
+      <div class="zone-label">Side effects — what to expect</div>
+      ${sfxRows}
+      <div class="sfx-disclaimer">Frequency estimates are based on FDA regulatory literature and pharmacist guidance. Individual risk varies. Taking with food reduces stomach-related side effects.</div>
+    </div>
+    <div class="zone-card orange"><div class="zone-label">Hidden risks</div>${hiddenRisks}</div>
+    <div class="zone-card neutral"><div class="zone-label">Active ingredients</div>${ings}</div>
+    <div class="zone-card neutral"><div class="zone-label">Inactive ingredients</div>${inactiveRows}${inactiveNote}</div>
+    <button class="cta-btn" onclick="startChecker('${medId}')" style="margin-bottom:10px">Check if I can take this →</button>`;
+  showScreen('detail');
+}
+
+function startChecker(medId){
+  checkerFromMed=medId;
+  document.querySelectorAll('.checker-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('cstep-1').classList.add('active');
+  document.getElementById('progressFill').style.width='33%';
+  document.getElementById('stepLabel').textContent='Step 1 of 3';
+  document.getElementById('stepName').textContent='Your profile';
+  document.querySelectorAll('.chip-opt').forEach(c=>c.classList.remove('selected'));
+  showScreen('checker');
+}
+
+function goBackChecker(){if(checkerFromMed)openMed(checkerFromMed);else showScreen('home');}
+
+function nextCheckerStep(step){
+  document.querySelectorAll('.checker-step').forEach(s=>s.classList.remove('active'));
+  if(step===3){
+    const conditions=Array.from(document.querySelectorAll('#conditionChips .chip-opt.selected')).map(c=>c.textContent);
+    const mi=(document.getElementById('medsInput').value||'').toLowerCase();
+    const hasDanger=conditions.some(c=>['Liver disease','Heart disease','High BP','Thyroid disease'].includes(c));
+    const hasTylenol=/tylenol|nyquil|theraflu|acetaminophen/.test(mi);
+    const hasMaoi=/maoi|nardil|parnate|marplan/.test(mi);
+    if(hasMaoi){
+      document.getElementById('resultIcon').textContent='🚫';
+      document.getElementById('resultVerdict').textContent='Do not take';
+      document.getElementById('resultSub').textContent='MAOI interaction detected. This can cause a life-threatening reaction.';
+      document.getElementById('resultWhy').textContent='You listed a medication that may be an MAOI. Combining with DayQuil can cause serotonin syndrome or hypertensive crisis. Contact your pharmacist immediately.';
+    }else if(hasTylenol){
+      document.getElementById('resultIcon').textContent='⚠️';
+      document.getElementById('resultVerdict').textContent='Use with caution';
+      document.getElementById('resultSub').textContent='Acetaminophen overlap detected. Taking both risks exceeding the safe daily limit.';
+      document.getElementById('resultWhy').textContent='DayQuil SEVERE already contains 650mg acetaminophen per dose. Combined with Tylenol or similar products you may exceed the 3,000mg daily ceiling. Do not take both at the same time.';
+    }else if(hasDanger){
+      document.getElementById('resultIcon').textContent='⚠️';
+      document.getElementById('resultVerdict').textContent='Ask your doctor first';
+      document.getElementById('resultSub').textContent='A condition in your profile appears on the contraindication list.';
+      document.getElementById('resultWhy').textContent='Your health profile matches a contraindication for this medication. Speak with your pharmacist or doctor before taking it — they may recommend a dose adjustment or alternative.';
+    }else{
+      document.getElementById('resultIcon').textContent='✅';
+      document.getElementById('resultVerdict').textContent='Generally safe';
+      document.getElementById('resultSub').textContent='No major interactions found for your profile.';
+      document.getElementById('resultWhy').textContent='No conditions match the contraindication list and no overlapping acetaminophen products detected. Follow the dosage schedule carefully.';
+    }
+    document.getElementById('progressFill').style.width='100%';
+    document.getElementById('stepLabel').textContent='Step 3 of 3';
+    document.getElementById('stepName').textContent='Your result';
+  }else{
+    document.getElementById('progressFill').style.width='66%';
+    document.getElementById('stepLabel').textContent='Step 2 of 3';
+    document.getElementById('stepName').textContent='Current meds';
+  }
+  document.getElementById('cstep-'+step).classList.add('active');
+}
+
+function toggleChip(el){el.classList.toggle('selected');}
+
+function renderDecoder(){
+  const c=document.getElementById('decoderList');if(c.innerHTML)return;
+  c.innerHTML=DECODER_TERMS.map((t,i)=>`<div class="decoder-item" onclick="toggleDecoder(${i})"><div class="decoder-item-header"><div><div class="decoder-item-term">${t.term}</div><div class="decoder-item-plain">${t.plain}</div></div><span style="color:var(--text3);font-size:18px;margin-left:8px" id="dec-arrow-${i}">+</span></div><div class="decoder-item-body" id="dec-${i}"><div class="decoder-detail">${t.detail}</div><div class="decoder-action">→ ${t.action}</div></div></div>`).join('');
+}
+
+function toggleDecoder(i){
+  const b=document.getElementById('dec-'+i);const a=document.getElementById('dec-arrow-'+i);
+  a.textContent=b.classList.toggle('open')?'−':'+';
+}
+
+function filterSearch(val){
+  const v=val.toLowerCase();
+  document.querySelectorAll('#searchResults .med-card').forEach(c=>{c.style.display=c.textContent.toLowerCase().includes(v)?'flex':'none';});
+}
+</script>
+</body>
+</html>
